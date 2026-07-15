@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>تابلوی لحظه‌ای</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Vazirmatn:wght@300;400;600;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#101d29;
+    --panel:#182a3c;
+    --panel-2:#1f3348;
+    --brass:#cda039;
+    --brass-dim:#8a7031;
+    --paper:#eee6d3;
+    --paper-dim:#9fb0be;
+    --rise:#4f9e88;
+    --fall:#b25541;
+    --radius:14px;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; height:100%;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #1a2e42 0%, var(--ink) 55%);
+    color:var(--paper);
+    font-family:'Vazirmatn', sans-serif;
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ---------- Header ---------- */
+  header{
+    padding:18px 18px 10px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid rgba(238,230,211,0.08);
+  }
+  .brand{
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .brand .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:10px;
+    letter-spacing:3px;
+    color:var(--brass-dim);
+    text-transform:uppercase;
+  }
+  .brand h1{
+    margin:0;
+    font-size:19px;
+    font-weight:800;
+    color:var(--paper);
+  }
+  #clock{
+    font-family:'Space Mono', monospace;
+    font-size:15px;
+    color:var(--brass);
+    letter-spacing:1px;
+    direction:ltr;
+  }
+
+  /* ---------- Hero flap cards ---------- */
+  .hero-scroll{
+    display:flex;
+    gap:10px;
+    padding:16px 18px 4px;
+    overflow-x:auto;
+    scroll-snap-type:x proximity;
+  }
+  .hero-scroll::-webkit-scrollbar{display:none;}
+  .hero-card{
+    scroll-snap-align:start;
+    flex:0 0 auto;
+    min-width:150px;
+    background:linear-gradient(160deg, var(--panel-2), var(--panel));
+    border:1px solid rgba(205,160,57,0.18);
+    border-radius:var(--radius);
+    padding:14px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero-card::after{
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(238,230,211,0.05), transparent 40%);
+    pointer-events:none;
+  }
+  .hero-card .label{
+    font-size:12px;
+    color:var(--paper-dim);
+    margin-bottom:8px;
+  }
+  .flap-row{
+    display:flex;
+    direction:ltr;
+    gap:2px;
+    margin-bottom:6px;
+  }
+  .flap{
+    background:#0c1620;
+    border-radius:4px;
+    padding:3px 4px;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:19px;
+    color:var(--brass);
+    min-width:13px;
+    text-align:center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), inset 0 -2px 4px rgba(0,0,0,0.4);
+    transform-style:preserve-3d;
+    transition:transform .35s ease;
+  }
+  .flap.flipping{ animation: flip .35s ease; }
+  @keyframes flip{
+    0%{ transform:rotateX(0deg); }
+    50%{ transform:rotateX(90deg); opacity:.4; }
+    100%{ transform:rotateX(0deg); }
+  }
+  .change{
+    font-size:12px;
+    font-family:'Space Mono', monospace;
+  }
+  .change.up{ color:var(--rise); }
+  .change.down{ color:var(--fall); }
+  .change.flat{ color:var(--paper-dim); }
+
+  /* ---------- Tabs ---------- */
+  nav.tabs{
+    display:flex;
+    gap:6px;
+    padding:18px 18px 10px;
+    overflow-x:auto;
+  }
+  nav.tabs::-webkit-scrollbar{display:none;}
+  .tab-btn{
+    flex:0 0 auto;
+    background:transparent;
+    border:1px solid rgba(238,230,211,0.14);
+    color:var(--paper-dim);
+    padding:8px 16px;
+    border-radius:999px;
+    font-family:'Vazirmatn', sans-serif;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .tab-btn.active{
+    background:var(--brass);
+    border-color:var(--brass);
+    color:#181008;
+    font-weight:600;
+  }
+
+  /* ---------- Item list ---------- */
+  section.panel{ padding:6px 18px 18px; display:none; }
+  section.panel.active{ display:block; }
+
+  .item-card{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    background:var(--panel);
+    border:1px solid rgba(238,230,211,0.06);
+    border-radius:var(--radius);
+    padding:12px 14px;
+    margin-bottom:8px;
+  }
+  .item-card .name{
+    font-size:14px;
+    color:var(--paper);
+  }
+  .item-card .name .sub{
+    display:block;
+    font-size:11px;
+    color:var(--paper-dim);
+    margin-top:2px;
+  }
+  .item-card .price-wrap{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .star-btn{
+    background:none; border:none; cursor:pointer;
+    font-size:16px; color:var(--paper-dim); padding:4px;
+  }
+  .star-btn.active{ color:var(--brass); }
+
+  /* ---------- Convert panel ---------- */
+  .convert-box{
+    background:var(--panel);
+    border-radius:var(--radius);
+    padding:16px;
+    border:1px solid rgba(238,230,211,0.06);
+  }
+  .convert-box label{
+    display:block; font-size:12px; color:var(--paper-dim); margin:10px 0 6px;
+  }
+  .convert-box select, .convert-box input{
+    width:100%;
+    background:var(--ink);
+    border:1px solid rgba(238,230,211,0.15);
+    color:var(--paper);
+    padding:10px 12px;
+    border-radius:8px;
+    font-family:'Vazirmatn', sans-serif;
+    font-size:14px;
+  }
+  .convert-result{
+    margin-top:14px;
+    font-family:'Space Mono', monospace;
+    font-size:17px;
+    color:var(--brass);
+    text-align:center;
+    padding:12px;
+    background:#0c1620;
+    border-radius:8px;
+    direction:ltr;
+  }
+
+  /* ---------- Weather ---------- */
+  .weather-box{
+    background:var(--panel);
+    border-radius:var(--radius);
+    padding:16px;
+    border:1px solid rgba(238,230,211,0.06);
+  }
+  .weather-result{
+    margin-top:14px;
+    text-align:center;
+    font-size:15px;
+  }
+
+  .status-note{
+    font-size:12px;
+    color:var(--paper-dim);
+    text-align:center;
+    padding:20px 10px;
+  }
+  .status-note.error{ color:var(--fall); }
+
+  footer{
+    text-align:center;
+    padding:20px;
+    font-size:11px;
+    color:var(--paper-dim);
+    font-family:'Space Mono', monospace;
+    letter-spacing:1px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="eyebrow">بازار لحظه‌ای</span>
+    <h1>تابلوی صرافی</h1>
+  </div>
+  <div id="clock">--:--:--</div>
+</header>
+
+<div class="hero-scroll" id="heroScroll"></div>
+
+<nav class="tabs" id="tabBar">
+  <button class="tab-btn active" data-tab="currency">ارز</button>
+  <button class="tab-btn" data-tab="gold">طلا و سکه</button>
+  <button class="tab-btn" data-tab="crypto">کریپتو</button>
+  <button class="tab-btn" data-tab="favorites">⭐ علاقه‌مندی</button>
+  <button class="tab-btn" data-tab="convert">تبدیل</button>
+  <button class="tab-btn" data-tab="weather">آب‌وهوا</button>
+</nav>
+
+<section class="panel active" id="panel-currency"></section>
+<section class="panel" id="panel-gold"></section>
+<section class="panel" id="panel-crypto"></section>
+<section class="panel" id="panel-favorites"></section>
+
+<section class="panel" id="panel-convert">
+  <div class="convert-box">
+    <label>از</label>
+    <select id="cvtFrom"></select>
+    <label>به</label>
+    <select id="cvtTo"></select>
+    <label>مقدار</label>
+    <input id="cvtAmount" type="number" inputmode="decimal" placeholder="مثلاً 100" />
+    <div class="convert-result" id="cvtResult">—</div>
+  </div>
+</section>
+
+<section class="panel" id="panel-weather">
+  <div class="weather-box">
+    <label>نام شهر (انگلیسی)</label>
+    <input id="cityInput" type="text" placeholder="Tehran" />
+    <div class="weather-result" id="weatherResult"></div>
+  </div>
+</section>
+
+<footer>REFRESHED EVERY 60s · NAVASAN · COINGECKO · WTTR.IN</footer>
+
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.ready();
+  tg.expand();
+  tg.setHeaderColor('#101d29');
+  tg.setBackgroundColor('#101d29');
+}
+
+/* ====================== CONFIG ====================== */
+const NAVASAN_API_KEY = "freeC3wbPXwm2h6afQy8T7yw28SjHNQM";
+
+const CURRENCY_ITEMS = {
+  usd_sell: "دلار آمریکا",
+  eur: "یورو",
+  gbp: "پوند انگلیس",
+  aed: "درهم امارات",
+  try: "لیر ترکیه",
+};
+const GOLD_ITEMS = {
+  sekkeh: "سکه امامی",
+  bahar: "سکه بهار آزادی",
+  nim: "نیم سکه",
+  rob: "ربع سکه",
+  "18ayar": "طلای ۱۸ عیار (گرم)",
+  gerami: "سکه گرمی",
+};
+const CRYPTO_ITEMS_NAVASAN = {
+  btc: "بیت‌کوین",
+  eth: "اتریوم",
+  usdt: "تتر",
+};
+const ALL_ITEMS = { ...CURRENCY_ITEMS, ...GOLD_ITEMS, ...CRYPTO_ITEMS_NAVASAN };
+const HERO_ITEMS = ["usd_sell", "sekkeh", "btc"];
+const REFRESH_MS = 60000;
+
+let navasanData = null;
+let previousValues = {};
+let favorites = JSON.parse(localStorageSafe("favorites") || "[]");
+
+function localStorageSafe(key, value) {
+  // Telegram WebApp env sometimes restricts localStorage; guard against it.
+  try {
+    if (value !== undefined) { localStorage.setItem(key, value); return value; }
+    return localStorage.getItem(key);
+  } catch (e) { return value !== undefined ? value : "[]"; }
+}
+function saveFavorites() { localStorageSafe("favorites", JSON.stringify(favorites)); }
+
+/* ====================== CLOCK ====================== */
+function tickClock() {
+  const now = new Date();
+  document.getElementById("clock").textContent = now.toLocaleTimeString("en-GB");
+}
+setInterval(tickClock, 1000);
+tickClock();
+
+/* ====================== DATA FETCH ====================== */
+async function fetchNavasan() {
+  try {
+    const res = await fetch(`https://api.navasan.tech/latest/?api_key=${NAVASAN_API_KEY}`);
+    if (!res.ok) throw new Error("bad response");
+    const data = await res.json();
+    navasanData = data;
+    return data;
+  } catch (e) {
+    console.error("navasan fetch failed", e);
+    return null;
+  }
+}
+
+function getValue(key) {
+  if (!navasanData || !navasanData[key]) return null;
+  const v = parseFloat(navasanData[key].value);
+  return isNaN(v) ? null : v;
+}
+function getChange(key) {
+  if (!navasanData || !navasanData[key]) return 0;
+  const c = parseFloat(navasanData[key].change);
+  return isNaN(c) ? 0 : c;
+}
+
+/* ====================== FLAP RENDERING ====================== */
+function renderFlapRow(container, valueStr) {
+  container.innerHTML = "";
+  for (const ch of valueStr) {
+    const flap = document.createElement("div");
+    flap.className = "flap";
+    flap.textContent = ch;
+    container.appendChild(flap);
+  }
+}
+function updateFlapRow(container, valueStr, key) {
+  const prev = previousValues[key];
+  if (prev === valueStr) return;
+  renderFlapRow(container, valueStr);
+  container.querySelectorAll(".flap").forEach((f, i) => {
+    setTimeout(() => {
+      f.classList.add("flipping");
+      setTimeout(() => f.classList.remove("flipping"), 350);
+    }, i * 25);
+  });
+  previousValues[key] = valueStr;
+}
+
+function formatToman(value) {
+  if (value === null || value === undefined) return "—";
+  return Math.round(value).toLocaleString("en-US");
+}
+
+/* ====================== HERO ====================== */
+function renderHero() {
+  const wrap = document.getElementById("heroScroll");
+  wrap.innerHTML = "";
+  HERO_ITEMS.forEach((key) => {
+    const card = document.createElement("div");
+    card.className = "hero-card";
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = ALL_ITEMS[key];
+    const flapRow = document.createElement("div");
+    flapRow.className = "flap-row";
+    flapRow.id = `hero-flap-${key}`;
+    const change = document.createElement("div");
+    change.className = "change";
+    change.id = `hero-change-${key}`;
+    card.appendChild(label);
+    card.appendChild(flapRow);
+    card.appendChild(change);
+    wrap.appendChild(card);
+  });
+}
+function updateHero() {
+  HERO_ITEMS.forEach((key) => {
+    const value = getValue(key);
+    const change = getChange(key);
+    const flapRow = document.getElementById(`hero-flap-${key}`);
+    const changeEl = document.getElementById(`hero-change-${key}`);
+    if (!flapRow) return;
+    updateFlapRow(flapRow, formatToman(value), key);
+    if (changeEl) {
+      changeEl.textContent = change > 0 ? `▲ ${formatToman(change)}` : change < 0 ? `▼ ${formatToman(Math.abs(change))}` : "بدون تغییر";
+      changeEl.className = "change " + (change > 0 ? "up" : change < 0 ? "down" : "flat");
+    }
+  });
+}
+
+/* ====================== ITEM LISTS ====================== */
+function renderItemList(panelId, itemsDict) {
+  const panel = document.getElementById(panelId);
+  panel.innerHTML = "";
+  Object.entries(itemsDict).forEach(([key, label]) => {
+    const card = document.createElement("div");
+    card.className = "item-card";
+
+    const nameWrap = document.createElement("div");
+    nameWrap.className = "name";
+    nameWrap.textContent = label;
+
+    const priceWrap = document.createElement("div");
+    priceWrap.className = "price-wrap";
+
+    const flapRow = document.createElement("div");
+    flapRow.className = "flap-row";
+    flapRow.id = `list-flap-${panelId}-${key}`;
+    flapRow.style.marginBottom = "0";
+
+    const starBtn = document.createElement("button");
+    starBtn.className = "star-btn" + (favorites.includes(key) ? " active" : "");
+    starBtn.textContent = favorites.includes(key) ? "★" : "☆";
+    starBtn.onclick = () => toggleFavorite(key, starBtn);
+
+    priceWrap.appendChild(flapRow);
+    priceWrap.appendChild(starBtn);
+    card.appendChild(nameWrap);
+    card.appendChild(priceWrap);
+    panel.appendChild(card);
+  });
+}
+function updateItemList(panelId, itemsDict) {
+  Object.keys(itemsDict).forEach((key) => {
+    const flapRow = document.getElementById(`list-flap-${panelId}-${key}`);
+    if (!flapRow) return;
+    updateFlapRow(flapRow, formatToman(getValue(key)), `${panelId}-${key}`);
+  });
+}
+
+function toggleFavorite(key, btn) {
+  if (favorites.includes(key)) {
+    favorites = favorites.filter((k) => k !== key);
+    btn.classList.remove("active");
+    btn.textContent = "☆";
+  } else {
+    favorites.push(key);
+    btn.classList.add("active");
+    btn.textContent = "★";
+  }
+  saveFavorites();
+  renderFavorites();
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+}
+
+function renderFavorites() {
+  const panel = document.getElementById("panel-favorites");
+  if (favorites.length === 0) {
+    panel.innerHTML = '<div class="status-note">هنوز چیزی به علاقه‌مندی‌ها اضافه نکردی. از تب‌های دیگه روی ⭐ بزن.</div>';
+    return;
+  }
+  const dict = {};
+  favorites.forEach((k) => { dict[k] = ALL_ITEMS[k]; });
+  renderItemList("panel-favorites", dict);
+  updateItemList("panel-favorites", dict);
+}
+
+/* ====================== CONVERT ====================== */
+function initConvert() {
+  const fromSel = document.getElementById("cvtFrom");
+  const toSel = document.getElementById("cvtTo");
+  Object.entries(ALL_ITEMS).forEach(([key, label]) => {
+    fromSel.add(new Option(label, key));
+    toSel.add(new Option(label, key));
+  });
+  toSel.selectedIndex = 1;
+  [fromSel, toSel, document.getElementById("cvtAmount")].forEach((el) =>
+    el.addEventListener("input", computeConvert)
+  );
+}
+function computeConvert() {
+  const from = document.getElementById("cvtFrom").value;
+  const to = document.getElementById("cvtTo").value;
+  const amount = parseFloat(document.getElementById("cvtAmount").value);
+  const resultEl = document.getElementById("cvtResult");
+  const fromVal = getValue(from);
+  const toVal = getValue(to);
+  if (!amount || !fromVal || !toVal) { resultEl.textContent = "—"; return; }
+  const result = (amount * fromVal) / toVal;
+  resultEl.textContent = `${amount.toLocaleString("en-US")} ${ALL_ITEMS[from]} ≈ ${result.toLocaleString("en-US", {maximumFractionDigits:2})} ${ALL_ITEMS[to]}`;
+}
+
+/* ====================== WEATHER ====================== */
+let weatherTimer = null;
+document.getElementById("cityInput").addEventListener("input", (e) => {
+  clearTimeout(weatherTimer);
+  weatherTimer = setTimeout(() => fetchWeather(e.target.value.trim()), 600);
+});
+async function fetchWeather(city) {
+  const resultEl = document.getElementById("weatherResult");
+  if (!city) { resultEl.textContent = ""; return; }
+  resultEl.textContent = "در حال دریافت...";
+  try {
+    const res = await fetch(`https://wttr.in/${encodeURIComponent(city)}?format=%C+%t+💨%w&m`);
+    const text = await res.text();
+    resultEl.textContent = text.includes("Unknown") ? "شهر پیدا نشد" : text;
+  } catch (e) {
+    resultEl.textContent = "خطا در دریافت اطلاعات آب‌وهوا";
+  }
+}
+
+/* ====================== TABS ====================== */
+document.getElementById("tabBar").addEventListener("click", (e) => {
+  const btn = e.target.closest(".tab-btn");
+  if (!btn) return;
+  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(`panel-${btn.dataset.tab}`).classList.add("active");
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+});
+
+/* ====================== MAIN REFRESH LOOP ====================== */
+async function refreshAll() {
+  const data = await fetchNavasan();
+  if (!data) {
+    document.getElementById("heroScroll").innerHTML =
+      '<div class="status-note error">اتصال به سرور قیمت برقرار نشد. اتصال اینترنت یا CORS رو بررسی کن.</div>';
+    return;
+  }
+  updateHero();
+  updateItemList("panel-currency", CURRENCY_ITEMS);
+  updateItemList("panel-gold", GOLD_ITEMS);
+  updateItemList("panel-crypto", CRYPTO_ITEMS_NAVASAN);
+  renderFavorites();
+  computeConvert();
+}
+
+/* ====================== INIT ====================== */
+function init() {
+  renderHero();
+  renderItemList("panel-currency", CURRENCY_ITEMS);
+  renderItemList("panel-gold", GOLD_ITEMS);
+  renderItemList("panel-crypto", CRYPTO_ITEMS_NAVASAN);
+  renderFavorites();
+  initConvert();
+  refreshAll();
+  setInterval(refreshAll, REFRESH_MS);
+}
+init();
+</script>
+</body>
+</html>
